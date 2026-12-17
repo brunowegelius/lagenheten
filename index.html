@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f4f3f0">
+<title>Lägenheten</title>
+<meta name="description" content="3D-modell av en lägenhet. Översikt uppifrån eller gång genom rummen.">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D-modell av lägenheten"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="bar rv">
+  <div class="seg" role="group" aria-label="Vy">
+    <span class="seg-thumb" aria-hidden="true"></span>
+    <button type="button" data-mode="orbit" aria-pressed="true">Översikt</button>
+    <button type="button" data-mode="walk" aria-pressed="false">Gå runt</button>
+  </div>
+  <nav class="tools" aria-label="Verktyg">
+    <button type="button" class="btn" data-panel="light" aria-expanded="false" aria-controls="panel-light">Ljus</button>
+    <button type="button" class="btn" data-panel="furn" aria-expanded="false" aria-controls="panel-furn">Möbler</button>
+    <button type="button" class="btn" id="measure" aria-pressed="false">Mått</button>
+    <button type="button" class="btn" id="plan" aria-pressed="false">Ritning</button>
+  </nav>
+</header>
+
+<aside class="panel" id="panel-light" aria-label="Ljus" hidden>
+  <div class="field">
+    <label for="time">Tid</label><output id="time-out" for="time"></output>
+    <input type="range" id="time" min="0" max="24" step="0.25" value="10">
+  </div>
+  <div class="field">
+    <label for="day">Datum</label><output id="day-out" for="day"></output>
+    <input type="range" id="day" min="1" max="365" step="1" value="135">
+  </div>
+  <div class="field">
+    <span class="lbl" id="weather-lbl">Väder</span>
+    <div class="pills" role="group" aria-labelledby="weather-lbl">
+      <button type="button" data-weather="sol" aria-pressed="true">Sol</button>
+      <button type="button" data-weather="mulet" aria-pressed="false">Mulet</button>
+    </div>
+  </div>
+  <div class="field">
+    <span class="lbl" id="lamps-lbl">Lampor</span>
+    <div class="pills" role="group" aria-labelledby="lamps-lbl">
+      <button type="button" data-lamps="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-lamps="on" aria-pressed="false">På</button>
+      <button type="button" data-lamps="off" aria-pressed="false">Av</button>
+    </div>
+  </div>
+  <p class="note" id="sun-note"></p>
+</aside>
+
+<aside class="panel" id="panel-furn" aria-label="Möbler" hidden>
+  <div class="field">
+    <label class="lbl" for="version">Möblering</label>
+    <select id="version"></select>
+    <label class="lbl" for="version-name">Namn</label>
+    <input type="text" id="version-name" maxlength="40" autocomplete="off" spellcheck="false">
+    <span class="lbl" id="preset-lbl">Ny möblering</span>
+    <div class="pills" role="group" aria-labelledby="preset-lbl">
+      <button type="button" id="version-copy">Kopia av den här</button>
+      <button type="button" id="preset-listing">Som i annonsen</button>
+      <button type="button" id="preset-empty">Tom</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn soft" id="version-del">Ta bort möbleringen</button>
+    </div>
+  </div>
+  <div class="field" id="selected" hidden>
+    <span class="lbl" id="sel-name"></span>
+    <div class="opts" id="opt-sofa" hidden>
+      <p class="note" id="sofa-note"></p>
+      <label class="lbl" for="sofa-cover">Klädsel</label>
+      <select id="sofa-cover"></select>
+      <span class="lbl" id="sofa-row-lbl">Moduler, från vänster sett framifrån</span>
+      <div class="mods" id="sofa-row" role="group" aria-labelledby="sofa-row-lbl"></div>
+      <div class="row">
+        <button type="button" class="btn soft" id="row-add-l">Ny till vänster</button>
+        <button type="button" class="btn soft" id="row-add-r">Ny till höger</button>
+      </div>
+      <span class="lbl" id="sofa-arm-lbl">Armstöd</span>
+      <div class="pills" role="group" aria-labelledby="sofa-arm-lbl">
+        <button type="button" id="arm-l" aria-pressed="true">Vänster</button>
+        <button type="button" id="arm-r" aria-pressed="true">Höger</button>
+      </div>
+      <span class="lbl" id="wing-l-lbl">Ut från vänster ände</span>
+      <div class="mods" id="wing-l" role="group" aria-labelledby="wing-l-lbl"></div>
+      <div class="row">
+        <button type="button" class="btn soft" id="wing-l-add">Ny modul</button>
+        <button type="button" class="btn soft" id="wing-l-arm" aria-pressed="false">Armstöd ytterst</button>
+      </div>
+      <span class="lbl" id="wing-r-lbl">Ut från höger ände</span>
+      <div class="mods" id="wing-r" role="group" aria-labelledby="wing-r-lbl"></div>
+      <div class="row">
+        <button type="button" class="btn soft" id="wing-r-add">Ny modul</button>
+        <button type="button" class="btn soft" id="wing-r-arm" aria-pressed="false">Armstöd ytterst</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn soft" id="sofa-mirror">Spegla</button>
+      </div>
+    </div>
+    <div class="opts" id="opt-rug" hidden>
+      <label class="lbl" for="rug-color">Färg</label>
+      <select id="rug-color"></select>
+      <span class="lbl" id="rug-size-lbl">Storlek</span>
+      <div class="pills" id="rug-sizes" role="group" aria-labelledby="rug-size-lbl"></div>
+    </div>
+    <div class="dims" id="dims">
+      <label>Bredd<input type="number" id="dim-w" min="5" max="600" step="1" inputmode="numeric"><span>cm</span></label>
+      <label>Djup<input type="number" id="dim-d" min="5" max="600" step="1" inputmode="numeric"><span>cm</span></label>
+      <label>Höjd<input type="number" id="dim-h" min="1" max="300" step="1" inputmode="numeric"><span>cm</span></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn soft" id="rot-l">Vrid vänster</button>
+      <button type="button" class="btn soft" id="rot-r">Vrid höger</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn soft" id="dup">Kopiera</button>
+      <button type="button" class="btn soft" id="del">Ta bort</button>
+    </div>
+  </div>
+  <div class="groups" id="catalog"></div>
+  <div class="field">
+    <span class="lbl">Fil</span>
+    <div class="row">
+      <button type="button" class="btn soft" id="save">Spara till fil</button>
+      <button type="button" class="btn soft" id="load">Läs in fil</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </div>
+  </div>
+  <p class="note">Dra en möbel för att flytta den. A och D vrider den. Ändringar sparas i den valda möbleringen. Möblerna i Som i annonsen är säljarens.</p>
+</aside>
+
+<div class="status rv" id="status" role="status" aria-live="polite">
+  <span id="status-text"></span>
+  <span class="meter" id="meter" hidden><span id="meter-fill"></span></span>
+</div>
+<nav class="rooms" id="rooms" aria-label="Rum" hidden></nav>
+<div class="eye" id="eye" role="group" aria-label="Ögonhöjd" hidden>
+  <button type="button" id="eye-down" aria-label="Sänk ögonhöjden">−</button>
+  <output id="eye-out"></output>
+  <button type="button" id="eye-up" aria-label="Höj ögonhöjden">+</button>
+</div>
+<p class="hint rv" id="hint"></p>
+<div class="veil" id="veil"><p>Lägenheten</p></div>
+<noscript><p class="noscript">Sidan behöver JavaScript.</p></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
